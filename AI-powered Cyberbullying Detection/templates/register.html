@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register – CyberGuard AI</title>
+  <meta name="description" content="Create a free account on CyberGuard AI – the AI-powered cyberbullying detection platform." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-animated"></div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🛡️</div>
+        <div>
+          <div class="auth-logo-text">CyberGuard AI</div>
+          <div class="auth-logo-sub">Powered by BERT + TF-IDF</div>
+        </div>
+      </div>
+
+      <h1 class="auth-title">Create account</h1>
+      <p class="auth-subtitle">Join CyberGuard and start detecting harmful content</p>
+
+      <!-- Alerts -->
+      <div class="alert alert-error"   id="reg-alert"   role="alert"><span>⚠️</span><span id="reg-alert-msg"></span></div>
+      <div class="alert alert-success" id="reg-success" role="alert"><span>✓</span><span>Account created! Redirecting to dashboard…</span></div>
+
+      <!-- Form -->
+      <form id="register-form" novalidate>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-username">Username</label>
+          <div class="input-wrapper">
+            <span class="input-icon">👤</span>
+            <input
+              type="text"
+              id="reg-username"
+              name="username"
+              class="form-input"
+              placeholder="At least 3 characters, letters/numbers/_"
+              autocomplete="username"
+              required minlength="3"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email Address</label>
+          <div class="input-wrapper">
+            <span class="input-icon">✉️</span>
+            <input
+              type="email"
+              id="reg-email"
+              name="email"
+              class="form-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Password</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔒</span>
+            <input
+              type="password"
+              id="reg-password"
+              name="password"
+              class="form-input"
+              placeholder="Minimum 6 characters"
+              autocomplete="new-password"
+              required minlength="6"
+            />
+            <button type="button" class="toggle-password" onclick="togglePwd('reg-password', this)" aria-label="Toggle password">👁️</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-confirm">Confirm Password</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔑</span>
+            <input
+              type="password"
+              id="reg-confirm"
+              name="confirm_password"
+              class="form-input"
+              placeholder="Re-enter your password"
+              autocomplete="new-password"
+              required
+            />
+            <button type="button" class="toggle-password" onclick="togglePwd('reg-confirm', this)" aria-label="Toggle password">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="register-btn">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-text">Create Account →</span>
+        </button>
+      </form>
+
+      <div class="auth-divider">or</div>
+
+      <div class="auth-footer">
+        Already have an account? <a href="/login">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

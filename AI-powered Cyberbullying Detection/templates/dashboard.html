@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – CyberGuard AI</title>
+  <meta name="description" content="Analyze text for cyberbullying using AI. Powered by BERT and TF-IDF models." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-animated"></div>
+
+  <div class="dashboard-layout">
+
+    <!-- ══ Topbar ══════════════════════════════════════════════ -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="topbar-icon">🛡️</div>
+        <div>
+          <div class="topbar-title">CyberGuard AI</div>
+          <div class="topbar-sub">Cyberbullying Detection System</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="topbar-user">
+          <span class="text-muted text-sm">Hello,</span>
+          <span class="username-badge" id="topbar-username">User</span>
+        </div>
+        <button class="btn btn-outline btn-sm" id="logout-btn" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- ══ Sidebar ═════════════════════════════════════════════ -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-section-label">Navigation</div>
+      <button class="sidebar-item active" onclick="showSection('analyze', this)">
+        <span class="item-icon">🔍</span> Analyze Text
+      </button>
+      <button class="sidebar-item" onclick="showSection('history', this)">
+        <span class="item-icon">📋</span> Message History
+      </button>
+      <button class="sidebar-item" onclick="showSection('analytics', this)">
+        <span class="item-icon">📊</span> Analytics
+      </button>
+      <div class="sidebar-section-label" id="admin-section-label" style="display:none">Admin</div>
+      <button class="sidebar-item" id="admin-nav-btn" style="display:none" onclick="showSection('admin', this)">
+        <span class="item-icon">⚙️</span> Admin Panel
+      </button>
+    </nav>
+
+    <!-- ══ Main Content ════════════════════════════════════════ -->
+    <main class="main-content">
+
+      <!-- ─── ANALYZE SECTION ─────────────────────────────── -->
+      <section class="page-section active" id="section-analyze">
+
+        <div class="analyze-header">
+          <h2>Detect Cyberbullying</h2>
+          <p>Paste or type a social media message to analyze it using AI</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+          <!-- Left: Input card -->
+          <div>
+            <div class="card">
+              <div class="card-title">💬 Message Analysis</div>
+
+              <div class="textarea-wrapper">
+                <textarea
+                  id="message-input"
+                  class="message-textarea"
+                  placeholder="Paste or type a social media message here…&#10;Example: 'You are so stupid, nobody likes you!'"
+                  maxlength="5000"
+                  oninput="updateCharCount(this)"
+                ></textarea>
+              </div>
+              <div class="char-count" id="char-count">0 / 5000</div>
+
+              <!-- Mode selector -->
+              <div class="mode-selector">
+                <label class="mode-option selected" id="mode-fast-label">
+                  <input type="radio" name="mode" value="fast" id="mode-fast" checked onchange="selectMode('fast')" />
+                  <span class="mode-icon">⚡</span>
+                  <div class="mode-info">
+                    <div class="mode-name">Fast Mode</div>
+                    <div class="mode-desc">TF-IDF + Logistic Regression</div>
+                  </div>
+                  <span class="mode-badge badge-fast">Fast</span>
+                </label>
+                <label class="mode-option" id="mode-accurate-label">
+                  <input type="radio" name="mode" value="accurate" id="mode-accurate" onchange="selectMode('accurate')" />
+                  <span class="mode-icon">🤖</span>
+                  <div class="mode-info">
+                    <div class="mode-name">Accurate Mode</div>
+                    <div class="mode-desc">BERT (toxic-bert)</div>
+                  </div>
+                  <span class="mode-badge badge-accurate">Precise</span>
+                </label>
+              </div>
+
+              <div class="analyze-actions">
+                <button class="btn-analyze" id="analyze-btn" onclick="analyzeText()">
+                  <span class="spinner" id="analyze-spinner" style="display:none;width:18px;height:18px;border-width:2px;" aria-hidden="true"></span>
+                  <span id="analyze-btn-text">🔍 Analyze Text</span>
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="clearInput()">Clear</button>
+              </div>
+            </div>
+
+            <!-- Result Card -->
+            <div class="result-card" id="result-card">
+              <div class="result-inner" id="result-inner">
+
+                <div class="result-header">
+                  <div class="result-label-group">
+                    <span class="result-emoji" id="result-emoji">✅</span>
+                    <span class="result-label" id="result-label">Safe</span>
+                  </div>
+                  <span class="result-model-tag" id="result-model-tag">TF-IDF</span>
+                </div>
+
+                <!-- Confidence bar -->
+                <div class="confidence-section">
+                  <div class="confidence-row">
+                    <span class="confidence-label">Confidence</span>
+                    <span class="confidence-value" id="conf-value">–</span>
+                  </div>
+                  <div class="confidence-bar-track">
+                    <div class="confidence-bar-fill" id="conf-bar" style="width:0%"></div>
+                  </div>
+                </div>
+
+                <!-- Toxicity score -->
+                <div class="toxicity-row">
+                  <span class="toxicity-label">Toxicity Score</span>
+                  <span class="toxicity-badge" id="toxicity-badge">0%</span>
+                </div>
+
+                <!-- Abusive words -->
+                <div class="abusive-section" id="abusive-section">
+                  <div class="abusive-section-title">⚠️ Detected Abusive Words</div>
+                  <div class="abusive-words-list" id="abusive-words-list"></div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Quick Stats sidebar card -->
+          <div>
+            <div class="card">
+              <div class="card-title">📊 Quick Stats</div>
+              <div style="display:flex;flex-direction:column;gap:0.75rem" id="quick-stats">
+                <div class="stat-card stat-total" data-icon="📨">
+                  <div class="stat-label">Total Analyzed</div>
+                  <div class="stat-value" id="qs-total">–</div>
+                </div>
+                <div class="stat-card stat-safe" data-icon="✅">
+                  <div class="stat-label">Safe Messages</div>
+                  <div class="stat-value" id="qs-safe">–</div>
+                </div>
+                <div class="stat-card stat-offensive" data-icon="⚠️">
+                  <div class="stat-label">Offensive</div>
+                  <div class="stat-value" id="qs-offensive">–</div>
+                </div>
+                <div class="stat-card stat-danger" data-icon="🚨">
+                  <div class="stat-label">Cyberbullying</div>
+                  <div class="stat-value" id="qs-cyber">–</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-2">
+              <div class="card-title">💡 Tips</div>
+              <ul style="list-style:none;display:flex;flex-direction:column;gap:0.6rem">
+                <li style="font-size:0.8rem;color:var(--text-secondary)">⚡ <strong>Fast Mode</strong> is instant with TF-IDF</li>
+                <li style="font-size:0.8rem;color:var(--text-secondary)">🤖 <strong>Accurate Mode</strong> uses BERT for higher precision (first load may take ~30s)</li>
+                <li style="font-size:0.8rem;color:var(--text-secondary)">🔴 Red = Cyberbullying, 🟡 Yellow = Offensive, 🟢 Green = Safe</li>
+                <li style="font-size:0.8rem;color:var(--text-secondary)">📜 Your history is saved automatically</li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ─── HISTORY SECTION ──────────────────────────────── -->
+      <section class="page-section" id="section-history">
+        <div class="analyze-header">
+          <h2>Message History</h2>
+          <p>All your previously analyzed messages</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="card-title" style="margin:0">📋 History</div>
+            <button class="btn btn-outline btn-sm" onclick="loadHistory()">↻ Refresh</button>
+          </div>
+          <div class="table-container">
+            <table id="history-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Message</th>
+                  <th>Prediction</th>
+                  <th>Confidence</th>
+                  <th>Toxicity</th>
+                  <th>Model</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <div class="empty-state-icon">📭</div>
+                      <p>No messages analyzed yet. Go to <strong>Analyze Text</strong> to get started!</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── ANALYTICS SECTION ────────────────────────────── -->
+      <section class="page-section" id="section-analytics">
+        <div class="analyze-header">
+          <h2>Analytics</h2>
+          <p>Insights into your message analysis activity</p>
+        </div>
+
+        <!-- Repeat offender banner -->
+        <div class="offender-banner" id="offender-banner">
+          <span class="offender-banner-icon">🚨</span>
+          <div class="offender-banner-text">
+            <div class="offender-banner-title">Repeat Offender Flagged</div>
+            You have submitted 5 or more cyberbullying messages. This activity has been flagged.
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="stat-card stat-total full-width" data-icon="📨" style="grid-column:auto">
+            <div class="stat-label">Total Analyzed</div>
+            <div class="stat-value" id="an-total">0</div>
+            <div class="stat-sub">messages in your history</div>
+          </div>
+          <div class="stat-card stat-safe" data-icon="✅">
+            <div class="stat-label">Safe</div>
+            <div class="stat-value" id="an-safe">0</div>
+            <div class="stat-sub">clean messages</div>
+          </div>
+          <div class="stat-card stat-offensive" data-icon="⚠️">
+            <div class="stat-label">Offensive</div>
+            <div class="stat-value" id="an-offensive">0</div>
+            <div class="stat-sub">borderline content</div>
+          </div>
+          <div class="stat-card stat-danger" data-icon="🚨">
+            <div class="stat-label">Cyberbullying</div>
+            <div class="stat-value" id="an-cyber">0</div>
+            <div class="stat-sub">harmful messages</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📈 Breakdown</div>
+          <div id="analytics-chart-placeholder" style="text-align:center;padding:2rem;color:var(--text-muted)">
+            <div style="font-size:2rem;margin-bottom:0.5rem">📊</div>
+            <div id="analytics-breakdown-text" style="font-size:0.875rem">Load your analytics to see a breakdown.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── ADMIN SECTION ────────────────────────────────── -->
+      <section class="page-section" id="section-admin">
+        <div class="analyze-header">
+          <h2>Admin Panel</h2>
+          <p>All messages across all users</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <div class="card-title" style="margin:0">⚙️ All Messages</div>
+            <button class="btn btn-outline btn-sm" onclick="loadAdminMessages()">↻ Refresh</button>
+          </div>
+          <div class="table-container">
+            <table id="admin-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>User</th>
+                  <th>Message</th>
+                  <th>Prediction</th>
+                  <th>Confidence</th>
+                  <th>Model</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tbody">
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">📭</div><p>No messages found.</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div><!-- /dashboard-layout -->
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
